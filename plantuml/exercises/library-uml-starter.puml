@@ -3,43 +3,71 @@ skinparam dpi 150
 skinparam classAttributeIconSize 0
 hide empty members
 
-' Your task (Chapter 8, Question 1): draw the UML class diagram for the library
-' specification — items, books, DVDs, reference-only items, members, librarians,
-' and holds.
-'
-' Define each type as a box, then connect them with the right arrows. One box
-' (Item) is filled in as an example — decide on the rest yourself. There is more
-' than one defensible answer.
-'
-' PlantUML cheat-sheet:
-'   interface Name { + method() : Type }
-'   abstract class Name { # field : Type }
-'   class Name { - field : Type }
-'   Parent    <|-- Child    ' generalization: Child extends Parent
-'   Interface <|.. Class    ' realization:    Class implements Interface
-' (Putting the parent/interface on the LEFT of the arrow keeps it on top, which
-'  is the convention used in these notes.)
-
 abstract class Item {
   - title : String
   - catalogueNumber : String
+  - format : ItemFormat
   + getTitle() : String
   + getCatalogueNumber() : String
 }
 
-' TODO: add boxes for Book and DVD. What differs between them — a whole class,
-'       or just the value of a loan-period field?
+enum ItemFormat {
+  BOOK
+  DVD
+}
 
-' TODO: reference-only items cannot be borrowed at all. Decide how to say that
-'       in the diagram: a subclass, or an interface (e.g. "Borrowable") that
-'       only some items realize?
+class ReferenceItem
 
-' TODO: add Member and Librarian. What do they have in common? Add the common
-'       supertype if you think one is warranted.
+interface Borrowable {
+  + borrow(member : Member, date : Date)
+  + placeHoldFor(member : Member)
+}
 
-' TODO: add whatever represents a hold, and connect it to the classes that need
-'       to know about it.
+class CirculatingItem {
+  + loanDays() : int
+  + isOnLoan() : boolean
+  + borrow(member : Member, date : Date)
+  + placeHoldFor(member : Member)
+}
 
-' TODO: add the arrows between all of your types.
+class Loan {
+  - dueDate : Date
+}
 
+class Member {
+  - memberNumber : String
+  - lateFeeBalance : Money
+  + clearFee()
+}
+
+class Librarian {
+  + addItem(library : Library, item : Item)
+  + waiveFee(member : Member)
+}
+
+class Library {
+  + login(memberNumber : String) : Member
+  + findItem(catalogueNumber : String) : Item
+  + addItem(item : Item)
+  + borrow(member : Member, catalogueNumber : String, date : Date)
+  + placeHold(member : Member, catalogueNumber : String)
+}
+
+Item <|-- ReferenceItem
+Item <|-- CirculatingItem
+Borrowable <|.. CirculatingItem
+Item ..> ItemFormat
+Library "1" --> "0..*" Item : catalogue
+Library "1" --> "0..*" Member : directory
+Library ..> Borrowable : delegates
+CirculatingItem "1" --> "0..1" Loan : currentLoan
+Loan "0..*" --> "1" Member : borrower
+CirculatingItem "0..*" --> "0..*" Member : holdRequests
+Librarian ..> Library : registers items
+Librarian ..> Member : waives fee
+
+note right of CirculatingItem
+  Book loans last 21 days. DVD loans last 7 days.
+  A hold is recorded only while a loan is active.
+end note
 @enduml
